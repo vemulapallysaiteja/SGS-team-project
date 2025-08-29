@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Medical Prescriptive Verifier</title>
+  <meta name="description" content="Verify medical prescriptions using IBM Granite and Hugging Face." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="app.py"/>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="container flex between center">
+      <a href="#" class="brand">
+        <span class="logo">🩺</span>
+        <span>AI Prescriptive Verifier</span>
+      </a>
+      <nav class="nav">
+        <a href="#verify">Verify</a>
+        <a href="#how">How it works</a>
+        <a href="#models">Models</a>
+        <a href="#about">About</a>
+        <a href="#contact" class="btn btn--ghost">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container grid-2">
+      <div class="hero__copy">
+        <h1>Verify prescriptions with confidence.</h1>
+        <p class="muted">
+          Upload a photo/PDF or paste text. We’ll extract entities, cross-check
+          drug–dose–frequency–route, and flag safety risks using AI and rules.
+        </p>
+        <div class="hero__cta">
+          <a href="#verify" class="btn">Start Verification</a>
+          <a href="#how" class="btn btn--ghost">See how it works</a>
+        </div>
+        <ul class="hero__ticks">
+          <li>OCR + NER for drugs & dosages</li>
+          <li>Conflict & allergy checks</li>
+          <li>Audit-ready report export</li>
+        </ul>
+      </div>
+      <div class="hero__art card">
+        <div class="art__rings"></div>
+        <div class="art__content">
+          <h3>Verification Snapshot</h3>
+          <ul class="checklist">
+            <li class="pass">Format recognized</li>
+            <li class="warn">Illegible doctor signature</li>
+            <li class="pass">Dosage parse OK</li>
+            <li class="fail">Drug–allergy conflict</li>
+          </ul>
+          <div class="legend">
+            <span class="dot pass"></span>Pass
+            <span class="dot warn"></span>Warn
+            <span class="dot fail"></span>Fail
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verify Form -->
+  <section id="verify" class="section">
+    <div class="container">
+      <h2>Run a Verification</h2>
+      <p class="muted">
+        This front-end posts to your backend. Wire the <code>action</code> URL to your API.
+      </p>
+
+      <div class="grid-2">
+        <form class="card form" method="POST" action="/api/verify" enctype="multipart/form-data">
+          <fieldset class="fieldset">
+            <legend>Prescription Input</legend>
+
+            <label class="label">Upload Image/PDF
+              <input class="input" type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" />
+            </label>
+
+            <div class="divider"><span>or</span></div>
+
+            <label class="label">Paste Text
+              <textarea class="textarea" name="text" rows="6" placeholder="e.g., Tab Amoxicillin 500 mg PO TID x 5 days..."></textarea>
+            </label>
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <legend>Model & Options</legend>
+
+            <label class="label">Primary Model
+              <select class="input" name="primary_model">
+                <option value="granite-ner">IBM Granite (NER + reasoning)</option>
+                <option value="hf-ner">Hugging Face (Transformers NER)</option>
+              </select>
+            </label>
+
+            <label class="switch">
+              <input type="checkbox" name="enable_rules" checked />
+              <span>Enable safety rule engine (drug–allergy–dose checks)</span>
+            </label>
+
+            <label class="switch">
+              <input type="checkbox" name="return_explanations" checked />
+              <span>Return chain-of-thought style rationales to backend (not shown to users)</span>
+            </label>
+          </fieldset>
+
+          <div class="form__actions">
+            <button class="btn" type="submit">Verify Prescription</button>
+            <button class="btn btn--ghost" type="reset">Clear</button>
+          </div>
+
+          <p class="tiny muted">
+            Note: For production, hide sensitive outputs and store audit logs securely.
+          </p>
+        </form>
+
+        <aside class="card results">
+          <h3>Results</h3>
+          <div class="results__meta">
+            <span class="pill">Status: <strong>Awaiting input</strong></span>
+            <span class="pill">Latency: —</span>
+            <span class="pill">Confidence: —</span>
+          </div>
+
+          <div class="results__block">
+            <h4>Extracted Entities</h4>
+            <ul class="kv">
+              <li><span>Drug:</span><strong>—</strong></li>
+              <li><span>Dose:</span><strong>—</strong></li>
+              <li><span>Route:</span><strong>—</strong></li>
+              <li><span>Frequency:</span><strong>—</strong></li>
+              <li><span>Duration:</span><strong>—</strong></li>
+              <li><span>Patient:</span><strong>—</strong></li>
+              <li><span>Allergies:</span><strong>—</strong></li>
+            </ul>
+          </div>
+
+          <div class="results__block">
+            <h4>Safety & Compliance</h4>
+            <ul class="checklist">
+              <li class="pass">Dose within recommended range</li>
+              <li class="warn">Potential interaction with current meds</li>
+              <li class="fail">Allergy risk detected</li>
+            </ul>
+          </div>
+
+          <div class="results__block">
+            <h4>Summary</h4>
+            <p class="muted">
+              Hook your API to populate this pane with JSON results from Granite / HF.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="section alt">
+    <div class="container">
+      <h2>How it works</h2>
+      <div class="grid-3">
+        <div class="card step">
+          <h3>1) Ingest</h3>
+          <p>Upload image/PDF or text. OCR normalizes layout & handwriting (where possible).</p>
+        </div>
+        <div class="card step">
+          <h3>2) Extract</h3>
+          <p>NER with IBM Granite / HF to identify drug, dose, route, frequency, duration, patient.</p>
+        </div>
+        <div class="card step">
+          <h3>3) Verify</h3>
+          <p>Rule engine checks ranges, interactions, and allergy conflicts; flags risks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Models -->
+  <section id="models" class="section">
+    <div class="container grid-2">
+      <div class="card">
+        <h3>IBM Granite</h3>
+        <p class="muted">Great for structured extraction + reasoning and enterprise deployment.</p>
+        <ul class="ticks">
+          <li>Robust entity extraction</li>
+          <li>Compliance & governance options</li>
+          <li>Scales for production</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Hugging Face</h3>
+        <p class="muted">Flexible model zoo—pick NER pipelines and pharmacology checkers.</p>
+        <ul class="ticks">
+          <li>Open models and datasets</li>
+          <li>Fine-tuning options</li>
+          <li>Fast prototyping</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="section alt">
+    <div class="container">
+      <h2>About</h2>
+      <p class="muted">
+        Built for our hackathon project to reduce prescription errors. This UI is a starter
+        template—connect it to your backend endpoints for end-to-end verification.
+      </p>
+      <div class="note">
+        <strong>Disclaimer:</strong> This tool is for decision support only and is not a substitute
+        for professional medical judgment.
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="section">
+    <div class="container grid-2">
+      <div class="card">
+        <h3>Contact</h3>
+        <p class="muted">Have questions or want to collaborate?</p>
+        <ul class="kv">
+          <li><span>Email:</span><a href="mailto:gowthamsriramoju07@gmail.com">gowthamsriramoju07@gmail.com</a></li>
+          <li><span>Phone:</span><a href="tel:+918008140413">+91 80081 40413</a></li>
+        </ul>
+      </div>
+      <form class="card form" method="POST" action="/api/contact">
+        <label class="label">Your Name
+          <input class="input" type="text" name="name" placeholder="Jane Doe" required />
+        </label>
+        <label class="label">Email
+          <input class="input" type="email" name="email" placeholder="jane@example.com" required />
+        </label>
+        <label class="label">Message
+          <textarea class="textarea" name="message" rows="5" placeholder="Tell us about your use case…" required></textarea>
+        </label>
+        <div class="form__actions">
+          <button class="btn" type="submit">Send</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container between">
+      <span class="muted tiny">© 2025 AI Prescriptive Verifier · For demo use only</span>
+      <a href="#" class="tiny">Back to top ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
